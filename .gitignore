@@ -1,24 +1,41 @@
 # Abhängigkeiten
-node_modules/
+/node_modules
+/vendor
 
 # Build-Ausgaben
+/public/build
+/public/hot
+/public/storage
+/bootstrap/ssr
 dist/
-build/
 .cache/
 
 # Umgebungsvariablen und Geheimnisse
 .env
 .env.*
 !.env.example
+auth.json
+/storage/*.key
 
-# Logs
+# Logs und Caches
 *.log
 npm-debug.log*
+yarn-error.log
+.phpunit.result.cache
+/.phpunit.cache
+/storage/pail
 
 # Editor und Betriebssystem
 .idea/
+/.fleet
+/.nova
+/.vscode
+/.zed
+.phpactor.json
 .DS_Store
 Thumbs.db
+Homestead.json
+Homestead.yaml
 
 # Claude Code (lokale Einstellungen)
 .claude/settings.local.json
