@@ -14,8 +14,9 @@ class Attachment extends Model
         return $this->belongsTo(Post::class);
     }
 
+    /** Nur Rasterbilder werden direkt angezeigt; SVG kann Skripte enthalten und wird heruntergeladen. */
     public function isImage(): bool
     {
-        return str_starts_with((string) $this->mime, 'image/');
+        return in_array($this->mime, ['image/jpeg', 'image/png', 'image/gif', 'image/webp'], true);
     }
 }

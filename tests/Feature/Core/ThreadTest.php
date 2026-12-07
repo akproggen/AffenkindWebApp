@@ -111,6 +111,22 @@ class ThreadTest extends TestCase
         $this->get("/areas/{$thread->area_id}")->assertInertia(fn ($page) => $page->where('threads.0.unread', false));
     }
 
+    public function test_svg_attachments_are_never_served_inline(): void
+    {
+        Storage::fake('local');
+        $thread = Thread::factory()->create();
+        $this->person();
+        $this->post("/threads/{$thread->id}/posts", [
+            'body' => 'Logo',
+            'attachments' => [UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')],
+        ]);
+        $attachment = \App\Models\Attachment::firstOrFail();
+
+        $response = $this->get("/attachments/{$attachment->id}")->assertOk();
+        $this->assertStringContainsString('attachment', (string) $response->headers->get('Content-Disposition'));
+        $this->assertSame('application/octet-stream', $response->headers->get('Content-Type'));
+    }
+
     public function test_notes_can_be_edited_by_anyone(): void
     {
         $area = Area::factory()->create();
