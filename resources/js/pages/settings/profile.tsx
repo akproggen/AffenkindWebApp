@@ -1,6 +1,7 @@
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { PersonAvatar } from '@/components/person-avatar';
+import { PushToggle } from '@/components/push-toggle';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -88,7 +89,7 @@ export default function Profile({ colors, notifyLevel }: { colors: string[]; not
                                 </label>
                             ))}
                         </RadioGroup>
-                        <div id="push-settings" />
+                        <PushToggle />
                     </div>
 
                     <Button disabled={processing}>Speichern</Button>

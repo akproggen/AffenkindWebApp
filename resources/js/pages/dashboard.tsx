@@ -1,5 +1,6 @@
 import { AreaIcon } from '@/components/area-icon';
 import { EmptyState } from '@/components/empty-state';
+import { InstallHint } from '@/components/install-hint';
 import { Markdown } from '@/components/markdown';
 import { Section } from '@/components/page-header';
 import { PersonChip } from '@/components/person-avatar';
@@ -50,6 +51,7 @@ export default function Dashboard({ event, myAreas, myTasks, openPolls, recentTh
         <AppLayout>
             <Head title="Start" />
             <div className="space-y-8">
+                <InstallHint />
                 <p className="text-muted-foreground">
                     {greeting()}, <span className="text-foreground font-medium">{auth.user.name}</span>.
                 </p>

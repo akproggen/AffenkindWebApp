@@ -161,6 +161,11 @@
 }
 
 @layer base {
+    /* Grids ohne Spaltenangabe dürfen nicht mit langem (abgeschnittenem) Text mitwachsen */
+    .grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
     h1,
     h2,
     h3,

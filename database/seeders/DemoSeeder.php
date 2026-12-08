@@ -9,12 +9,15 @@ use App\Models\MetricDefinition;
 use App\Models\Poll;
 use App\Models\Post;
 use App\Models\RetroItem;
-use App\Models\Task;
 use App\Models\Thread;
 use App\Models\User;
+use App\Notifications\WaoNotification;
 use App\Support\EventCopier;
+use App\Support\ImageProcessor;
+use App\Support\YouTube;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Artisan;
@@ -47,6 +50,8 @@ class DemoSeeder extends Seeder
         $festival2026 = $this->pastFestival();
         $party = $this->upcomingParty();
         $this->nextFestival($festival2026);
+        $this->gallery($festival2026);
+        $this->notifications();
 
         Model::reguard();
         $this->command?->info("Demodaten angelegt. Nächste Veranstaltung: {$party->title}");
@@ -193,7 +198,7 @@ class DemoSeeder extends Seeder
         ]);
         // ein paar Aufgaben sind schon erledigt bzw. überfällig, damit es realistisch aussieht
         $event->tasks()->where('title', 'Motto-Ideen sammeln')->update(['done_at' => now()->subDays(3), 'done_by' => $this->p('Lotte')->id]);
-        $event->tasks()->where('title', 'Eintrittspreis festlegen')->update(['due_on' => now()->subDays(2)->toDateString()]);
+        $event->tasks()->where('title', 'Eintrittspreis festlegen')->update(['due_on' => now()->subDays(2)->toDateString(), 'starts_on' => now()->subDays(16)->toDateString()]);
         $event->tasks()->where('title', 'Zusagen der DJs einsammeln')->update(['due_on' => now()->addDays(4)->toDateString(), 'starts_on' => now()->subDays(10)->toDateString()]);
 
         $t1 = $this->thread($areas['Musik & Lineup'], 'Wer legt auf? Lineup-Ideen', 'Ole', [
@@ -282,6 +287,79 @@ class DemoSeeder extends Seeder
         EventCopier::copy($template, $event);
     }
 
+    /** Abstrakte Platzhalterbilder (keine echten Fotos) für die Galerie. */
+    private function gallery(Event $event): void
+    {
+        if ($event->media()->exists() || ! function_exists('imagecreatetruecolor')) {
+            return;
+        }
+        $shots = [
+            ['Aufbau', 'Die Bühne steht!', 'Matze', [[255, 170, 60], [194, 65, 12]]],
+            ['Aufbau', 'Lichterketten im Wald', 'Lotte', [[30, 60, 90], [250, 200, 80]]],
+            ['Aufbau', null, 'Fritzi', [[120, 180, 90], [30, 90, 60]]],
+            ['Party', 'Freitagabend, kurz nach Sonnenuntergang', 'Ronja', [[250, 110, 60], [80, 30, 120]]],
+            ['Party', 'Nebel und Laser', 'Ole', [[20, 20, 40], [200, 40, 160]]],
+            ['Party', 'Samstag, 2 Uhr', 'Momo', [[10, 30, 80], [40, 200, 220]]],
+            ['Party', null, 'Kiki', [[255, 120, 80], [255, 220, 120]]],
+            ['Party', 'Bar-Team in Bestform', 'Kalle', [[200, 120, 30], [60, 30, 20]]],
+            ['Abbau', 'Montagmorgen – alles wieder sauber', 'Jonas', [[180, 210, 230], [90, 120, 150]]],
+        ];
+        foreach ($shots as $i => [$album, $caption, $who, $colors]) {
+            $file = $this->demoImage($i, $colors[0], $colors[1]);
+            $processed = ImageProcessor::process($file, "media/{$event->id}");
+            $event->media()->create($processed + [
+                'user_id' => $this->p($who)->id,
+                'type' => 'image',
+                'album' => $album,
+                'caption' => $caption,
+                'original_name' => "demo-{$i}.jpg",
+                'mime' => 'image/jpeg',
+                'size' => $file->getSize(),
+                'taken_at' => $event->starts_on->copy()->addHours(10 + $i * 7),
+            ]);
+            @unlink($file->getPathname());
+        }
+        $event->media()->create([
+            'user_id' => $this->p('Ole')->id,
+            'type' => 'youtube',
+            'youtube_id' => YouTube::parseId('https://www.youtube.com/watch?v=dQw4w9WgXcQ'),
+            'album' => 'Party',
+            'caption' => 'Aftermovie (Beispiel-Link)',
+        ]);
+    }
+
+    /** @param array{0:int,1:int,2:int} $from */
+    private function demoImage(int $seed, array $from, array $to): UploadedFile
+    {
+        mt_srand($seed * 7919);
+        [$w, $h] = $seed % 3 === 2 ? [1200, 1600] : [1600, 1067];
+        $img = imagecreatetruecolor($w, $h);
+        for ($y = 0; $y < $h; $y++) {
+            $t = $y / $h;
+            $c = imagecolorallocate($img, (int) ($from[0] + ($to[0] - $from[0]) * $t), (int) ($from[1] + ($to[1] - $from[1]) * $t), (int) ($from[2] + ($to[2] - $from[2]) * $t));
+            imageline($img, 0, $y, $w, $y, $c);
+        }
+        imagealphablending($img, true);
+        for ($i = 0; $i < 28; $i++) {
+            $r = mt_rand(30, 220);
+            $col = imagecolorallocatealpha($img, 255, mt_rand(180, 255), mt_rand(120, 220), mt_rand(85, 118));
+            imagefilledellipse($img, mt_rand(0, $w), mt_rand(0, $h), $r, $r, $col);
+        }
+        // Silhouette eines Hügels/einer Bühne
+        $ground = imagecolorallocatealpha($img, 15, 12, 20, 30);
+        $points = [0, $h];
+        for ($x = 0; $x <= $w; $x += 80) {
+            array_push($points, $x, (int) ($h * 0.78 + sin($x / 170 + $seed) * 40));
+        }
+        array_push($points, $w, $h);
+        imagefilledpolygon($img, $points, $ground);
+        $path = tempnam(sys_get_temp_dir(), 'wao').'.jpg';
+        imagejpeg($img, $path, 88);
+        imagedestroy($img);
+
+        return new UploadedFile($path, "demo-{$seed}.jpg", 'image/jpeg', null, true);
+    }
+
     /**
      * @param  array<string, array<int, string>>  $areas  Name => Mitglieder
      * @return array<string, Area>
@@ -343,5 +421,27 @@ class DemoSeeder extends Seeder
         }
 
         return $thread;
+    }
+
+    /** Ein paar Benachrichtigungen, damit die Glocke nicht leer ist. */
+    private function notifications(): void
+    {
+        $nebel = Thread::query()->where('title', 'Nebelmaschine reparieren oder neu?')->value('id');
+        $lineup = Thread::query()->where('title', 'Wer legt auf? Lineup-Ideen')->value('id');
+        $bier = Poll::query()->where('title', 'Bier von der Hofbrauerei Muster?')->value('id');
+        $items = [
+            ['poll', 'Neue Abstimmung: Bier von der Hofbrauerei Muster?', 'Kalle in Barteam', "/polls/{$bier}", 5 * 24 * 60, true],
+            ['post', 'Ole hat dich erwähnt', '„Wer legt auf? Lineup-Ideen“', "/threads/{$lineup}", 10 * 24 * 60, true],
+            ['thread', 'Neuer Thread: Nebelmaschine reparieren oder neu?', 'Basti in Technik', "/threads/{$nebel}", 13 * 60, false],
+        ];
+        foreach ($this->people as $person) {
+            foreach ($items as [$kind, $title, $body, $url, $minutesAgo, $read]) {
+                $person->notify(new WaoNotification($kind, $title, $body, $url));
+                $person->notifications()->latest()->first()?->forceFill([
+                    'created_at' => now()->subMinutes($minutesAgo),
+                    'read_at' => $read ? now()->subMinutes($minutesAgo - 30) : null,
+                ])->save();
+            }
+        }
     }
 }

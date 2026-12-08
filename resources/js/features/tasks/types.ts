@@ -1,5 +1,18 @@
-// STUB – wird vom Aufgaben-Feature ausgebaut (Datenform kommt aus App\Presenters\TaskPresenter).
+import type { AreaSummary, EventSummary, Person } from '@/types';
+
 export interface TaskItem {
     id: number;
-    [key: string]: unknown;
+    title: string;
+    description: string | null;
+    is_milestone: boolean;
+    /** Y-m-d */
+    starts_on: string | null;
+    /** Y-m-d */
+    due_on: string | null;
+    done_at: string | null;
+    is_overdue: boolean;
+    area: AreaSummary | null;
+    event: EventSummary;
+    assignees: Person[];
+    thread: { id: number; title: string } | null;
 }

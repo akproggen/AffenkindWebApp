@@ -3,6 +3,7 @@
 namespace Tests\Feature\Core;
 
 use App\Models\Area;
+use App\Models\Attachment;
 use App\Models\Post;
 use App\Models\Thread;
 use App\Models\User;
@@ -120,7 +121,7 @@ class ThreadTest extends TestCase
             'body' => 'Logo',
             'attachments' => [UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>')],
         ]);
-        $attachment = \App\Models\Attachment::firstOrFail();
+        $attachment = Attachment::firstOrFail();
 
         $response = $this->get("/attachments/{$attachment->id}")->assertOk();
         $this->assertStringContainsString('attachment', (string) $response->headers->get('Content-Disposition'));
