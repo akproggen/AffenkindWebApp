@@ -1,0 +1,253 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/space-grotesk';
+
+@plugin 'tailwindcss-animate';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-display: 'Space Grotesk Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar-background);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/*
+  The default border color has changed to `currentColor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-gray-200, currentColor);
+    }
+}
+
+:root {
+    /* WAO: warmes Papier, tiefe Nacht, Signal-Orange */
+    --background: hsl(40, 33%, 98%);
+    --foreground: hsl(24, 10%, 10%);
+    --card: hsl(0, 0%, 100%);
+    --card-foreground: hsl(24, 10%, 10%);
+    --popover: hsl(0, 0%, 100%);
+    --popover-foreground: hsl(24, 10%, 10%);
+    --primary: hsl(17, 88%, 40%);
+    --primary-foreground: hsl(0, 0%, 100%);
+    --secondary: hsl(36, 22%, 93%);
+    --secondary-foreground: hsl(24, 10%, 12%);
+    --muted: hsl(36, 22%, 94%);
+    --muted-foreground: hsl(24, 6%, 38%);
+    --accent: hsl(30, 60%, 94%);
+    --accent-foreground: hsl(17, 80%, 28%);
+    --destructive: hsl(0, 72%, 45%);
+    --destructive-foreground: hsl(0, 0%, 100%);
+    --border: hsl(32, 18%, 88%);
+    --input: hsl(32, 18%, 84%);
+    --ring: hsl(17, 88%, 45%);
+    --chart-1: hsl(17, 88%, 48%);
+    --chart-2: hsl(199, 80%, 38%);
+    --chart-3: hsl(160, 60%, 34%);
+    --chart-4: hsl(270, 50%, 50%);
+    --chart-5: hsl(43, 90%, 45%);
+    --radius: 0.75rem;
+    --sidebar-background: hsl(36, 30%, 96%);
+    --sidebar-foreground: hsl(24, 8%, 25%);
+    --sidebar-primary: hsl(17, 88%, 40%);
+    --sidebar-primary-foreground: hsl(0, 0%, 100%);
+    --sidebar-accent: hsl(30, 40%, 91%);
+    --sidebar-accent-foreground: hsl(24, 10%, 12%);
+    --sidebar-border: hsl(32, 18%, 88%);
+    --sidebar-ring: hsl(17, 88%, 45%);
+}
+
+.dark {
+    --background: hsl(240, 10%, 6%);
+    --foreground: hsl(36, 20%, 94%);
+    --card: hsl(240, 8%, 9%);
+    --card-foreground: hsl(36, 20%, 94%);
+    --popover: hsl(240, 8%, 9%);
+    --popover-foreground: hsl(36, 20%, 94%);
+    --primary: hsl(22, 95%, 58%);
+    --primary-foreground: hsl(240, 10%, 6%);
+    --secondary: hsl(240, 6%, 15%);
+    --secondary-foreground: hsl(36, 20%, 94%);
+    --muted: hsl(240, 6%, 13%);
+    --muted-foreground: hsl(36, 8%, 66%);
+    --accent: hsl(240, 6%, 16%);
+    --accent-foreground: hsl(22, 95%, 70%);
+    --destructive: hsl(0, 75%, 58%);
+    --destructive-foreground: hsl(0, 0%, 100%);
+    --border: hsl(240, 6%, 18%);
+    --input: hsl(240, 6%, 22%);
+    --ring: hsl(22, 95%, 58%);
+    --chart-1: hsl(22, 95%, 58%);
+    --chart-2: hsl(199, 85%, 60%);
+    --chart-3: hsl(160, 60%, 50%);
+    --chart-4: hsl(270, 70%, 70%);
+    --chart-5: hsl(43, 90%, 60%);
+    --sidebar-background: hsl(240, 10%, 5%);
+    --sidebar-foreground: hsl(36, 10%, 80%);
+    --sidebar-primary: hsl(22, 95%, 58%);
+    --sidebar-primary-foreground: hsl(240, 10%, 6%);
+    --sidebar-accent: hsl(240, 6%, 14%);
+    --sidebar-accent-foreground: hsl(36, 20%, 94%);
+    --sidebar-border: hsl(240, 6%, 15%);
+    --sidebar-ring: hsl(22, 95%, 58%);
+}
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+    }
+}
+
+@layer base {
+    /* Grids ohne Spaltenangabe dürfen nicht mit langem (abgeschnittenem) Text mitwachsen */
+    .grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    h1,
+    h2,
+    h3,
+    .font-display {
+        font-family: var(--font-display);
+        letter-spacing: -0.01em;
+    }
+}
+
+/* Platz für die Tab-Leiste am Handy inkl. iPhone-Home-Indikator */
+.pb-safe-nav {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+    .pb-safe-nav {
+        padding-bottom: 0;
+    }
+}
+
+/* Markdown-Darstellung (Posts, Notizseiten) */
+.prose-wao {
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+.prose-wao > * + * {
+    margin-top: 0.75em;
+}
+.prose-wao h1,
+.prose-wao h2,
+.prose-wao h3 {
+    font-weight: 600;
+    margin-top: 1.2em;
+}
+.prose-wao h1 {
+    font-size: 1.35em;
+}
+.prose-wao h2 {
+    font-size: 1.2em;
+}
+.prose-wao h3 {
+    font-size: 1.05em;
+}
+.prose-wao ul {
+    list-style: disc;
+    padding-left: 1.4em;
+}
+.prose-wao ol {
+    list-style: decimal;
+    padding-left: 1.4em;
+}
+.prose-wao a {
+    color: var(--primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.prose-wao code {
+    background: var(--muted);
+    border-radius: 0.3em;
+    padding: 0.1em 0.35em;
+    font-size: 0.9em;
+}
+.prose-wao pre {
+    background: var(--muted);
+    border-radius: 0.5em;
+    padding: 0.75em 1em;
+    overflow-x: auto;
+}
+.prose-wao blockquote {
+    border-left: 3px solid var(--border);
+    padding-left: 0.9em;
+    color: var(--muted-foreground);
+}
+.prose-wao table {
+    border-collapse: collapse;
+    display: block;
+    overflow-x: auto;
+}
+.prose-wao th,
+.prose-wao td {
+    border: 1px solid var(--border);
+    padding: 0.3em 0.6em;
+}
+.prose-wao input[type='checkbox'] {
+    margin-right: 0.4em;
+}

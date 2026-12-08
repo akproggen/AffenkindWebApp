@@ -1,0 +1,95 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_PORT: ${{ secrets.SSH_PORT }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+      PHP_BIN: ${{ secrets.PHP_BIN || vars.PHP_BIN || 'php' }}
+    steps:
+      - name: Secrets prüfen
+        id: check
+        run: |
+          if [ -z "$SSH_HOST" ]; then
+            echo "::notice::Deployment übersprungen: Secrets fehlen"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.enabled == 'true'
+
+      - name: PHP einrichten
+        if: steps.check.outputs.enabled == 'true'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: intl, gd, exif, mbstring
+          coverage: none
+
+      - name: Node einrichten
+        if: steps.check.outputs.enabled == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Frontend bauen
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          npm ci
+          npm run build
+
+      - name: PHP-Abhängigkeiten (ohne Dev)
+        if: steps.check.outputs.enabled == 'true'
+        run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+
+      - name: SSH vorbereiten
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "${SSH_PORT:-22}" "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Dateien übertragen (rsync)
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          rsync -az --delete \
+            --exclude='.git' --exclude='node_modules' --exclude='tests' --exclude='/.env' \
+            --exclude='/storage/' --exclude='database/database.sqlite' --exclude='.github' \
+            -e "ssh -i ~/.ssh/id_deploy -p ${SSH_PORT:-22}" \
+            ./ "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/"
+
+      - name: Auf dem Server aktualisieren
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          ssh -i ~/.ssh/id_deploy -p "${SSH_PORT:-22}" "$SSH_USER@$SSH_HOST" bash -s -- "$DEPLOY_PATH" "$PHP_BIN" <<'REMOTE'
+          set -e
+          cd "$1"
+          PHP="$2"
+          mkdir -p storage/app/private storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache
+          $PHP artisan down --retry=15 || true
+          $PHP artisan migrate --force
+          $PHP artisan wao:setup
+          $PHP artisan optimize
+          $PHP artisan up
+          REMOTE
